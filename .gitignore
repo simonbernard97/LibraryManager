@@ -1,0 +1,86 @@
+# =========================
+# .NET / Visual Studio / Blazor
+# =========================
+
+# Build artefakty
+bin/
+obj/
+out/
+artifacts/
+**/GeneratedFiles/
+
+# IDE cache a uživatelské bordýlky
+.vs/
+.vscode/
+*.code-workspace
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Design-time / tooling cache
+**/DesignTimeBuild/.dtbcache.v2
+**/CopilotIndices/
+**/*.ipch
+
+# NuGet
+packages/
+.nuget/
+*.nupkg
+*.snupkg
+
+# Logy
+logs/
+*.log
+
+# Test výstupy
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+
+# Resharper / Rider / dotCover
+_ReSharper*/
+*.DotSettings.user
+*.dotCover
+
+# IIS / TFVC relikvie
+iisexpress/
+*.vspscc
+*.vssscc
+
+# OS drobky
+.DS_Store
+Thumbs.db
+
+# =========================
+# Databáze a lokální data
+# =========================
+# (SQLite/WAL/SHM nepatří do repa)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.mdb
+
+# Chceš-li výjimečně commitnout konkrétní demo DB, zruš ignore:
+# !src/LibraryManager/library.db
+
+# =========================
+# Konfigurace a tajemství
+# =========================
+# (produkční appsettings.json může zůstat – bez tajemství)
+appsettings.*.local.json
+appsettings.Local.json
+secrets.json
+*.secret.json
+.env
+*.env
+
+# =========================
+# EF Core migrace
+# =========================
+# Migrace v repu CHCEME
+!**/Migrations/**

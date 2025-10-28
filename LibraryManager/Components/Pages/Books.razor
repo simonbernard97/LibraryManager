@@ -1,0 +1,107 @@
+﻿@page "/"
+@rendermode InteractiveServer
+@inject IBookService Svc
+
+<h2>Knihy</h2>
+
+<input @bind="query" placeholder="Hledat…" />
+
+<select title="Hledat podle" @bind="field">
+    <option value="">(cokoliv)</option>
+    <option value="title">Název</option>
+    <option value="author">Autor</option>
+    <option value="year">Rok</option>
+    <option value="isbn">ISBN</option>
+</select>
+
+<button @onclick="Load">Hledat</button>
+
+<p>@total výsledků</p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Název</th>
+            <th>Autor</th>
+            <th>Rok</th>
+            <th>ISBN</th>
+            <th>Dostupné</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @if (items is null)
+    {
+        <tr><td colspan="6">Načítám…</td></tr>
+    }
+    else if (!items.Any())
+    {
+        <tr><td colspan="6">Nic zde není.</td></tr>
+    }
+    else
+    {
+        @foreach (var b in items)
+        {
+            <tr>
+                <td>@b.Title</td>
+                <td>@b.Author</td>
+                <td>@b.PublishedYear</td>
+                <td>@b.Isbn</td>
+                <td>@b.AvailableCopies</td>
+                <td>
+                    <button disabled="@(b.AvailableCopies == 0 || loadingId == b.Id)" @onclick="() => Borrow(b.Id)">Půjčit</button>
+                    <button disabled="@(loadingId == b.Id)" @onclick="() => Return(b.Id)">Vrátit</button>
+                </td>
+            </tr>
+        }
+    }
+    </tbody>
+</table>
+
+<Pager Page="@(page)" PageSize="@(pageSize)" Total="@(total)" OnPageChanged="ChangePage" />
+
+@code {
+    string? query;
+    string? field;
+    int page = 1;
+    int pageSize = 20;
+    int total;
+    IEnumerable<Book>? items;
+    Guid? loadingId;
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    async Task Load()
+    {
+        var res = await Svc.GetAllAsync(query, page, pageSize, null, field);
+        items = res.Items;
+        total = res.TotalCount;
+        StateHasChanged();
+    }
+
+    Task ChangePage(int p) { page = p; return Load(); }
+
+    async Task Borrow(Guid id)
+    {
+        loadingId = id;
+        try
+        {
+            var book = items!.First(b => b.Id == id);
+            await Svc.BorrowAsync(id, book.RowVersion);
+            await Load();
+        }
+        finally { loadingId = null; }
+    }
+
+    async Task Return(Guid id)
+    {
+        loadingId = id;
+        try
+        {
+            var book = items!.First(b => b.Id == id);
+            await Svc.ReturnAsync(id, book.RowVersion);
+            await Load();
+        }
+        finally { loadingId = null; }
+    }
+}

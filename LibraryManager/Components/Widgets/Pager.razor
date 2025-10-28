@@ -1,0 +1,16 @@
+﻿@code {
+    [Parameter] public int Page { get; set; }
+    [Parameter] public int PageSize { get; set; }
+    [Parameter] public int Total { get; set; }
+    [Parameter] public EventCallback<int> OnPageChanged { get; set; }
+
+    int LastPage => Math.Max(1, (int)Math.Ceiling((double)Math.Max(0, Total) / Math.Max(1, PageSize)));
+    bool CanPrev => Page > 1;
+    bool CanNext => Page < LastPage;
+}
+
+<div class="row">
+    <button disabled="@(!CanPrev)" @onclick="() => OnPageChanged.InvokeAsync(Page - 1)">« Předchozí</button>
+    <span style="margin:0 .5rem">Strana @Page / @LastPage</span>
+    <button disabled="@(!CanNext)" @onclick="() => OnPageChanged.InvokeAsync(Page + 1)">Další »</button>
+</div>

@@ -1,0 +1,21 @@
+﻿@inherits LayoutComponentBase
+
+<HeadContent>
+    <link rel="stylesheet" href="app.css" />
+</HeadContent>
+
+<div class="header">
+    <div class="container">
+        <h1><a href="/">LibraryManager</a></h1>
+        <nav>
+            <a href="/">Knihy</a>
+            <a href="/add">Přidat</a>
+            <a href="/swagger">API</a>
+        </nav>
+    </div>
+</div>
+<div class="container">
+    @Body
+</div>
+
+<script src="_framework/blazor.web.js"></script>

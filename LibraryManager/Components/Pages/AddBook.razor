@@ -1,0 +1,58 @@
+﻿@page "/add"
+@rendermode InteractiveServer
+@inject IBookService Svc
+
+<h2>Přidat knihu</h2>
+
+<EditForm Model="book" OnValidSubmit="Save" FormName="add-book" method="post">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div>
+        <label>Název</label>
+        <InputText @bind-Value="book.Title" />
+    </div>
+    <div>
+        <label>Autor</label>
+        <InputText @bind-Value="book.Author" />
+    </div>
+    <div>
+        <label>Rok vydání</label>
+        <InputNumber @bind-Value="book.PublishedYear" />
+    </div>
+    <div>
+        <label>ISBN</label>
+        <InputText @bind-Value="book.Isbn" />
+    </div>
+    <div>
+        <label>Počet dostupných kusů</label>
+        <InputNumber @bind-Value="book.AvailableCopies" />
+    </div>
+    <button type="submit" disabled="@saving">Uložit</button>
+</EditForm>
+
+@if (message is not null)
+{
+    <div class="alert success">@message</div>
+}
+
+@code {
+    [SupplyParameterFromForm]
+    public Book book { get; set; } = new() { AvailableCopies = 1 };
+
+    bool saving;
+    string? message;
+
+    async Task Save()
+    {
+        saving = true; message = null;
+        try
+        {
+            await Svc.CreateAsync(book);
+            message = "Kniha přidána.";
+            book = new() { AvailableCopies = 1 };
+        }
+        catch (Exception ex) { message = ex.Message; }
+        finally { saving = false; }
+    }
+}
