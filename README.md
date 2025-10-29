@@ -1,238 +1,114 @@
-\# LibraryManager — .NET 9 (Blazor Web App + API + SQLite)
+# LibraryManager - .NET 9 (Blazor Web App + API + SQLite)
 
+Správa knih s **Blazor** UI (Razor Components) a **REST API**.  
+Datová vrstva: **EF Core 9 + SQLite**.
 
-
-Správa knih s \*\*Blazor\*\* UI (Razor Components) a \*\*REST API\*\*.  
-
-Datová vrstva: \*\*EF Core 9 + SQLite\*\*.  
-
-Doplňky: validace ISBN, stránkování, vyhledávání (název/autor/rok/ISBN – vč. normalizace ISBN), konkurence přes `RowVersion`, \*\*rate limiting\*\*, \*\*health check\*\* pro SQLite, \*\*CORS\*\* a \*\*unit testy\*\* nad servisní vrstvou (EF InMemory).
-
-
+Doplňkové funkce: validace ISBN, stránkování, vyhledávání (název/autor/rok/ISBN vč. normalizace ISBN), concurrency přes `RowVersion`, **rate limiting**, **health check** pro SQLite, **CORS** a **unit testy** nad servisní vrstvou (EF InMemory).
 
 ---
 
+## 📚 Obsah
 
-
-\## Požadavky
-
-
-
-\- .NET SDK \*\*9\*\*
-
-\- Windows / macOS / Linux
-
-\- (volitelně) `dotnet-ef` CLI pro lokální migrace
-
-
+- [Požadavky](#požadavky)
+- [Rychlý start](#rychlý-start)
+- [HTTP API (základní endpoints)](#http-api-základní-endpoints)
+- [Testy](#testy)
+- [Bezpečnost a odolnost](#bezpečnost-a-odolnost)
+- [Důležitá rozhodnutí](#důležitá-rozhodnutí)
 
 ---
 
+## Požadavky
 
+- .NET SDK **9**
+- Windows / macOS / Linux
+- (volitelně) `dotnet-ef` CLI pro lokální migrace
 
-\## Struktura repozitáře
-
-
-
-/LibraryManager ← web + API (Blazor + minimal API)
-
-/tests
-
-/LibraryManager.Tests ← xUnit testy (EF InMemory)
-
-README.md
-
-
-
-Podrobněji:
-
-LibraryManager/
-
-Components/
-
-Pages/
-
-Books.razor ← seznam, vyhledávání, půjčit/vrátit (InteractiveServer)
-
-AddBook.razor ← přidání knihy (SSR postback, FormName)
-
-Shared/
-
-MainLayout.razor ← layout + CSS + blazor.web.js
-
-App.razor ← Router + HeadOutlet
-
-\_Imports.razor
-
-Controllers/
-
-BooksController.cs ← REST API
-
-Data/
-
-AppDbContext.cs
-
-Health/
-
-SqliteHealthCheck.cs
-
-Models/
-
-Book.cs, LoanHistory.cs
-
-Services/
-
-IBookService.cs, BookService.cs
-
-wwwroot/
-
-app.css
-
-Program.cs
-
-
+> **Poznámka:** Projekt je spustitelný i bez EF CLI (první run). Jakmile potřebujete verzovat schéma, přepněte na migrace.
 
 ---
 
+## Rychlý start
 
-
-\## Jak spustit
-
-
-
-Z adresáře \*\*LibraryManager\*\*:
-
-
+Spusťte z adresáře **`/LibraryManager`**:
 
 ```bash
-
-\# (volitelně) instalace EF CLI
-
+# (volitelně) instalace EF CLI
 dotnet tool install -g dotnet-ef
 
-
-
-\# varianta A: klasicky přes migrace (pokud je něco k migraci)
-
+# migrace (pokud je co migrovat)
 dotnet ef migrations add Initial
-
 dotnet ef database update
 
-
-
-\# start
-
+# start aplikace
 dotnet run
+```
 
+**URL po startu (výchozí dev port 7053):**
 
+- UI: `https://localhost:7053/`
+- Swagger: `https://localhost:7053/swagger`
+- Health: `https://localhost:7053/health`
 
-Aplikace:
+> **Startup chování:** Pokud existují migrace → provede se `Migrate`. Jinak `EnsureCreated` + seeding.
 
+---
 
+## HTTP API (základní endpoints)
 
-UI: https://localhost:7053/
+| Metoda | Cesta                  | Popis                                                                                     |
+|------: |----------------------- |-------------------------------------------------------------------------------------------|
+| GET    | `/api/books`           | Seznam se stránkováním a filtrováním (`q`, `page`, `pageSize`, `sort`, `field`).         |
+| POST   | `/api/books`           | Vytvoření knihy.                                                                          |
+| POST   | `/api/books/{id}/borrow` | Půjčení.                                                                                 |
+| POST   | `/api/books/{id}/return` | Vrácení.                                                                                  |
 
-Swagger: https://localhost:7053/swagger
+> Kompletní specifikace viz Swagger na `https://localhost:7053/swagger`.
 
-Health: https://localhost:7053/health
+---
 
+## Testy
 
+Projekt testů: `tests/LibraryManager.Tests` (xUnit, EF Core InMemory).
 
-Pozn.: Startup podmíněně volí Migrate pokud migrace existují, jinak EnsureCreated + seeding. Díky tomu jde projekt spustit i bez EF CLI (první run), ale zároveň lze kdykoli přejít na migrace.
+**Pokrývané scénáře:**
 
+- **Create** (včetně detekce duplicitního ISBN).
+- **Borrow / Return** (dekrement/increment; zákaz půjčení při nule).
+- **Search** (název/autor/rok/ISBN; ISBN i s pomlčkami/mezerami — normalizace).
+- **Paging** (deterministické pořadí, bez duplicit mezi stránkami).
 
+> Použit EF Core **InMemory** pro rychlé unit testy.
 
-Základní endpoints (viz Swagger):
+---
 
+## Bezpečnost a odolnost
 
+- **Antiforgery:** `app.UseAntiforgery()` v pipeline; u SSR formulářů Blazor vkládá token automaticky (vyžaduje `FormName`).
+- **Rate limiting:** fixed-window pro API (např. 60 req/min/IP).
+- **Health check:** vlastní `SqliteHealthCheck` (otevření spojení + `SELECT 1`).
+- **Concurrency:** `RowVersion` — před zápisem nastavujeme `OriginalValue`, zachytáváme `DbUpdateConcurrencyException`.
+- **Serilog:** logování na konzoli.
+- **CORS:** ukázkově povoleno pro API.
 
-GET /api/books — list + stránkování + filtrování (q, page, pageSize, sort, field)
+---
 
-POST /api/books — vytvoření knihy
+## Důležitá rozhodnutí
 
-POST /api/books/{id}/borrow — půjčení
+**Blazor (Razor Components) + InteractiveServer**  
+SSR first paint, interaktivní akce přes SignalR; žádná zbytečná REST volání z UI. `.NET 9` vyžaduje `FormName` u `<EditForm>` a antiforgery.
 
-POST /api/books/{id}/return — vrácení
+**System.Text.Json**  
+Nízký overhead, rychlé, vestavěné; přidán `JsonStringEnumConverter` a `camelCase` serializace.
 
+**EF Core 9 + SQLite**  
+Jednoduché nasazení, žádný samostatný DB server; vhodné pro demo a menší projekty.
 
+**Health check**  
+Jednoduchý `IHealthCheck` ověřující dostupnost DB.
 
-Testy
+**Vyhledávání**  
+Normalizace ISBN (s/bez pomlček a mezer), filtrování dle roku, autora, názvu; implicitní „cokoliv“ režim.
 
-
-
-Projekt: tests/LibraryManager.Tests
-
-
-
-Pokrýváme:
-
-Create (+ detekce duplicitního ISBN)
-
-Borrow / Return (dekrement/increment, zákaz půjčení při nule)
-
-Search (název/autor/rok/ISBN; ISBN i s pomlčkami/mezerami)
-
-Paging (deterministické pořadí, bez duplicit mezi stránkami)
-
-
-
-Použito EF Core InMemory pro rychlé unit testy.
-
-
-
-
-
-Bezpečnost a odolnost
-
-
-
-Antiforgery: app.UseAntiforgery() v pipeline; u SSR formulářů Blazor sám vkládá token (stačí mít FormName).
-
-Rate limiting: fixed-window pro API (60 req/min/IP).
-
-Health check: vlastní SqliteHealthCheck (otevření spojení + SELECT 1).
-
-Concurrency: RowVersion – před zápisem nastavujeme OriginalValue, chytáme DbUpdateConcurrencyException.
-
-Serilog: logování na konzoli.
-
-CORS: pro ukázku povoleno pro API.
-
-
-
-Důležitá rozhodnutí (a proč)
-
-
-
-Blazor (Razor Components) + InteractiveServer
-
-SSR first paint + interaktivní akce přes SignalR; žádné zbytečné REST volání z UI.
-
-.NET 9 požaduje FormName u <EditForm> a antiforgery v pipeline — splněno.
-
-
-
-System.Text.Json
-
-Menší overhead, rychlé, vestavěné; přidán JsonStringEnumConverter a camelCase.
-
-
-
-EF Core 9 + SQLite
-
-
-
-Health check 
-
-Jednoduchý IHealthCheck řeší ověření dostupnosti DB
-
-
-
-Vyhledávání
-
-Normalizované ISBN (pomlčky/mezery), rok, autor, název, default „cokoliv“ režim.
-
-
-
-Rozumné unit testy (InMemory kvůli rychlosti)
-
+**Unit testy**  
+Rozumné pokrytí servisní vrstvy nad InMemory kvůli rychlosti.
