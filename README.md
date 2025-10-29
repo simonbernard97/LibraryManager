@@ -5,6 +5,8 @@ Datová vrstva: **EF Core 9 + SQLite**.
 
 Doplňkové funkce: validace ISBN, stránkování, vyhledávání (název/autor/rok/ISBN vč. normalizace ISBN), concurrency přes `RowVersion`, **rate limiting**, **health check** pro SQLite, **CORS** a **unit testy** nad servisní vrstvou (EF InMemory).
 
+Pro generování kódu byl ve velké míře využit ChatGPT 5 (ve Thinking režimu) ve webovém rozhraní (za značného usměrňování z mé strany). Nebyl použit jakýkoliv AI agent. Takže veškerý debugging probíhal manuálně.
+
 ---
 
 ## 📚 Obsah
